@@ -5,6 +5,7 @@ dist/
 dist-electron/
 apps/desktop/release/
 apps/mobile/release/
+apps/mobile/play/
 build/
 .turbo/
 coverage/
@@ -22,6 +23,7 @@ Thumbs.db
 apps/desktop/out/
 apps/desktop/release/
 apps/mobile/release/
+apps/mobile/play/
 
 # Web (Vite)
 

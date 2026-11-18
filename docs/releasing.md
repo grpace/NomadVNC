@@ -13,7 +13,7 @@ see [Releasing only NomadVNC Host](#releasing-only-nomadvnc-host)):
 | `package-linux` | Ubuntu | AppImage, `.deb`, `.rpm`, `latest-linux.yml`; also the shared icon set |
 | `package-mac` | macOS | Apple Silicon `.dmg` + `.zip`, `latest-mac.yml` |
 | `package-windows` | Windows | x64 NSIS installer, `latest.yml`, and `NomadVNC-Host-<version>-x64.exe` |
-| `package-android` | Ubuntu | `NomadVNC-<version>.apk` (sideload; not the Play bundle) |
+| `package-android` | Ubuntu | `NomadVNC-<version>.apk` (sideload) on the release; `NomadVNC-<version>.aab` (Play) as the `android-aab` workflow artifact |
 
 On pull requests the packages are uploaded as workflow artifacts for
 testing. On a `v*` tag (or a manual run on that tag with `publish: true`;

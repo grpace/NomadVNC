@@ -266,9 +266,9 @@ jobs:
           gh release upload "$TAG" apps/desktop/release/*.exe apps/desktop/release/latest.yml --clobber
 
   package-android:
-    # Sideload APK for phones and the x86_64 emulator. Not a Play App
-    # Bundle. Signed with the upload key when those secrets exist, so a
-    # later Play listing can update the same install.
+    # Sideload APK for phones and the x86_64 emulator, plus the Play App
+    # Bundle (AAB) as a workflow artifact for upload to Google Play. Both
+    # are signed with the upload key when those secrets exist.
     if: ${{ !cancelled() && !failure() && !startsWith(github.ref, 'refs/tags/host-v') }}
     needs: [js, go, release-draft]
     runs-on: ubuntu-latest
@@ -298,7 +298,7 @@ jobs:
           packages: platform-tools
       - run: pnpm install --frozen-lockfile
       - name: Install Android SDK packages
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.1.12297006"
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
       - name: Build the Go engine
         working-directory: go-core
         run: |
@@ -347,8 +347,10 @@ jobs:
       - name: Build the release APK
         working-directory: apps/mobile/android
         run: |
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease bundleRelease --no-daemon
           version="$(node -p "require('../package.json').version")"
+          mkdir -p "$GITHUB_WORKSPACE/apps/mobile/play"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/apps/mobile/play/NomadVNC-${version}.aab"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/NomadVNC-${version}.apk"
           mkdir -p "$GITHUB_WORKSPACE/apps/mobile/release"
           cp "$RUNNER_TEMP/NomadVNC-${version}.apk" "$GITHUB_WORKSPACE/apps/mobile/release/"
@@ -356,6 +358,13 @@ jobs:
         with:
           name: android-apk
           path: apps/mobile/release/*.apk
+          if-no-files-found: error
+      # For Google Play only (upload in Play Console); not attached to the
+      # GitHub release, which is for sideloading.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: apps/mobile/play/*.aab
           if-no-files-found: error
       # Version-free copies back the site's releases/latest/download links.
       - if: env.PUBLISH == 'true'
