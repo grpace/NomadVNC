@@ -13,6 +13,8 @@
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		A1B2C3D40000000200000001 /* NomadNativeModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000100000001 /* NomadNativeModule.swift */; };
 		A1B2C3D40000000200000002 /* NomadNativeModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000100000002 /* NomadNativeModule.m */; };
+		A1B2C3D40000000200000003 /* NomadDeviceModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000100000003 /* NomadDeviceModule.swift */; };
+		A1B2C3D40000000200000004 /* NomadDeviceModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000100000004 /* NomadDeviceModule.m */; };
 		A1B2C3D40000000200000003 /* ViewerAssets in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000100000003 /* ViewerAssets */; };
 		A1B2C3D40000000200000004 /* Mobile.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000100000004 /* Mobile.xcframework */; };
 		A1B2C3D40000000200000005 /* Mobile.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000100000004 /* Mobile.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -45,6 +47,8 @@
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = NomadVNC/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		A1B2C3D40000000100000001 /* NomadNativeModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NomadNativeModule.swift; path = NomadVNC/NomadNativeModule.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000100000002 /* NomadNativeModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = NomadNativeModule.m; path = NomadVNC/NomadNativeModule.m; sourceTree = "<group>"; };
+		A1B2C3D40000000100000003 /* NomadDeviceModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NomadDeviceModule.swift; path = NomadVNC/NomadDeviceModule.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000100000004 /* NomadDeviceModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = NomadDeviceModule.m; path = NomadVNC/NomadDeviceModule.m; sourceTree = "<group>"; };
 		A1B2C3D40000000100000003 /* ViewerAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ViewerAssets; path = NomadVNC/ViewerAssets; sourceTree = "<group>"; };
 		A1B2C3D40000000100000004 /* Mobile.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Mobile.xcframework; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
@@ -73,6 +77,8 @@
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 				A1B2C3D40000000100000001 /* NomadNativeModule.swift */,
 				A1B2C3D40000000100000002 /* NomadNativeModule.m */,
+				A1B2C3D40000000100000003 /* NomadDeviceModule.swift */,
+				A1B2C3D40000000100000004 /* NomadDeviceModule.m */,
 				A1B2C3D40000000100000003 /* ViewerAssets */,
 			);
 			name = NomadVNC;
@@ -280,6 +286,8 @@
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				A1B2C3D40000000200000001 /* NomadNativeModule.swift in Sources */,
 				A1B2C3D40000000200000002 /* NomadNativeModule.m in Sources */,
+				A1B2C3D40000000200000003 /* NomadDeviceModule.swift in Sources */,
+				A1B2C3D40000000200000004 /* NomadDeviceModule.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

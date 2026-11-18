@@ -26,6 +26,8 @@ export interface ViewerShellConfig {
   inputModuleUrl?: string;
   /** Initial touch pointer mode (see `input.mjs`). Default "touch". */
   pointerMode?: PointerMode;
+  /** Mobile: give the remote screen keyboard focus on touch (hardware keyboard attached). */
+  focusOnTouch?: boolean;
   desktop: boolean;
   fitToScreen?: boolean;
   resizeSession?: boolean;
@@ -51,6 +53,13 @@ export interface ViewerShellConfig {
  * - `typeText`: Types text as key presses (soft keyboards, "paste as typing").
  * - `setPointerMode`: Touch gestures as direct touch or as a trackpad.
  * - `resetView`: Undoes pinch-zoom and panning.
+ * - `padTouch`: Raw touches from a trackpad surface the app draws outside
+ *   the viewer (e.g. below the crease of a phone folded like a laptop).
+ *   They go through the same gesture engine in trackpad mode; coordinates
+ *   are in the pad's own space, only their movement matters.
+ * - `setFocusOnTouch`: While a hardware keyboard is attached, touching the
+ *   remote screen gives it keyboard focus so real key events (arrows, Esc,
+ *   shortcuts) reach the session instead of the app's text field.
  * - `queryConnection`: Asks whether the RFB socket is still open. The
  *   viewer answers with `viewerAlive`. `refresh` requests a full
  *   framebuffer so a session that was suspended comes back up to date.
@@ -71,7 +80,18 @@ export type ViewerCommand =
   | { type: "typeText"; text: string }
   | { type: "setPointerMode"; mode: PointerMode }
   | { type: "resetView" }
+  | { type: "padTouch"; phase: PadTouchPhase; touches: PadTouchPoint[] }
+  | { type: "setFocusOnTouch"; enabled: boolean }
   | { type: "queryConnection"; refresh?: boolean };
+
+export type PadTouchPhase = "start" | "move" | "end" | "cancel";
+
+/** One touch on an app-drawn trackpad (`padTouch`), in that pad's points. */
+export interface PadTouchPoint {
+  id: number;
+  x: number;
+  y: number;
+}
 
 /**
  * Events that the viewer iframe sends back to the parent via postMessage.

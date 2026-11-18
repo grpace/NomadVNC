@@ -36,6 +36,9 @@ function buildInitialCredentials(cfg) {
   return Object.keys(out).length ? out : undefined;
 }
 let lastCredentials = buildInitialCredentials(config) || {};
+// Phones and tablets: move keyboard focus to the remote screen on touch
+// (a hardware keyboard is attached). See `setFocusOnTouch`.
+let focusOnTouch = config.focusOnTouch === true;
 const rfb = new RFB(
   viewer,
   config.wsUrl,
@@ -327,6 +330,30 @@ window.addEventListener("message", (event) => {
       }
       break;
 
+    case "padTouch":
+      if (padController && Array.isArray(cmd.touches)) {
+        noteViewerInput();
+        const points = cmd.touches
+          .filter((t) => t && typeof t.id === "number" && typeof t.x === "number" && typeof t.y === "number")
+          .map((t) => ({ id: t.id, x: t.x, y: t.y }));
+        if (cmd.phase === "start") padController.touchStart(points);
+        else if (cmd.phase === "move") padController.touchMove(points);
+        else if (cmd.phase === "end") padController.touchEnd(points);
+        else padController.touchCancel();
+        if (cmd.phase === "start") {
+          placePointerIfNeeded();
+          showPointer();
+        }
+      }
+      break;
+
+    case "setFocusOnTouch":
+      if (typeof cmd.enabled === "boolean") {
+        focusOnTouch = cmd.enabled;
+        if (focusOnTouch) rfb.focus();
+      }
+      break;
+
     case "typeText":
       if (input && typeof cmd.text === "string") {
         for (const keysym of input.keysymsForText(cmd.text)) {
@@ -610,10 +637,12 @@ function followPointer() {
 }
 
 let touchController = null;
+// Second gesture engine for a trackpad drawn by the app outside the
+// WebView (the lower half of a phone folded like a laptop). It always
+// works as a trackpad and never zooms or pans the view.
+let padController = null;
 if (input) {
-  touchController = input.createTouchController({
-    mode: config.pointerMode,
-    actions: {
+  const touchActions = {
       pointTo(x, y) {
         const p = clientToFramebuffer(x, y);
         pointer.x = p.x;
@@ -658,7 +687,11 @@ if (input) {
       longPress() {
         notifyParent({ type: "viewerLongPress" });
       },
-    },
+  };
+  touchController = input.createTouchController({ mode: config.pointerMode, actions: touchActions });
+  padController = input.createTouchController({
+    mode: "trackpad",
+    actions: { ...touchActions, zoom() {}, pan() {}, canPan: () => false },
   });
 
   const toPoints = (list) =>
@@ -672,9 +705,11 @@ if (input) {
     noteViewerInput();
     switch (event.type) {
       case "touchstart":
-        // Desktop touchscreens: keyboard focus follows the touch. Mobile
-        // keeps focus in the app's own text field (its soft keyboard).
-        if (config.desktop) rfb.focus();
+        // Desktop touchscreens, and phones or tablets with a hardware
+        // keyboard: keyboard focus follows the touch, so real key events
+        // (arrows, Esc, shortcuts) reach noVNC. Otherwise focus stays in
+        // the app's own text field (its soft keyboard).
+        if (config.desktop || focusOnTouch) rfb.focus();
         touchController.touchStart(toPoints(event.changedTouches));
         break;
       case "touchmove":

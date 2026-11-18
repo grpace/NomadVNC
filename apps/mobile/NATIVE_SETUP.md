@@ -15,7 +15,12 @@ Native sources in the repo:
   `NomadVNC.xcodeproj`: Sources + Embed Frameworks for `Mobile.xcframework`),
   `apps/mobile/ios/NomadVNC/ViewerAssets/` (folder reference → app bundle),
   `apps/mobile/ios/Podfile` (adds `GCDWebServer`)
+- iOS: `apps/mobile/ios/NomadVNC/NomadDeviceModule.{swift,m}` (fold posture
+  through the iOS 27.1 SDK hinge and reserved-region APIs, compiled only
+  when the SDK has them; hardware keyboard through GameController)
 - Android: `apps/mobile/android/app/src/main/java/com/nomadvnc/NomadNative{Module,Package}.kt`
+  and `NomadDeviceModule.kt` (fold posture through Jetpack WindowManager,
+  hardware keyboard from the configuration)
   (package registered in `MainApplication.kt`), `libs/mobile.aar` dependency
   + `androidx.security:security-crypto` in `app/build.gradle`,
   `res/xml/network_security_config.xml` (cleartext only for 127.0.0.1)
@@ -23,7 +28,7 @@ Native sources in the repo:
 
 ## 0. Prerequisites (local builds only)
 
-- Xcode 16+ (iOS) and/or the Android SDK (platform 35, build-tools 35.0.0)
+- Xcode 16+ (iOS) and/or the Android SDK (platform 36, build-tools 36.0.0). iPhone Duo fold support needs Xcode 27.1+; older Xcode builds the app without it
 - **JDK 17** for Gradle 8.13 (JDK 25 is too new — Gradle fails to run)
 - Android NDK `27.1.12297006` (the version pinned in `android/build.gradle`)
 - Go (per `go-core/go.mod`) with `gomobile` + `gobind`:

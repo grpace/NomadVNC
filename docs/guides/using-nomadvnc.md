@@ -168,6 +168,22 @@ don't have:
 Autocorrect and suggestions are off while you type into a session, so
 what you type is exactly what the remote machine receives.
 
+With a hardware keyboard attached (an iPad Magic Keyboard, or any
+Bluetooth or USB keyboard), touch the remote screen once and type: every
+key goes straight to the remote machine, including arrows, Esc, function
+keys and shortcuts. You don't need the Keyboard button.
+
+### Foldable phones
+
+Fold an iPhone Duo or an Android foldable partway and stand it up like a
+small laptop, and the session splits at the crease: the remote screen
+stays on the top half, and the bottom half becomes the key bar plus a
+trackpad. The trackpad works like **Trackpad** mode: one finger moves
+the pointer, tap to click, two-finger tap to right-click, two-finger
+drag to scroll, and tap then drag to drag. Tap **abc** in the key bar
+for the phone keyboard. Open the phone flat again for the normal
+layout.
+
 ### Clipboard
 
 With clipboard sync on (the Clipboard row under Display, or in Settings):

@@ -1,6 +1,7 @@
 package com.nomadvnc
 
 import android.content.Intent
+import android.content.res.Configuration
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -28,5 +29,11 @@ class MainActivity : ReactActivity() {
   override fun onNewIntent(intent: Intent) {
     setIntent(intent)
     super.onNewIntent(intent)
+  }
+
+  /** Keyboard attach/detach doesn't recreate the activity (configChanges). */
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    NomadDeviceModule.instance?.onConfigurationChanged()
   }
 }

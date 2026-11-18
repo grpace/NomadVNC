@@ -33,6 +33,9 @@ import {
   type LinkHealth,
 } from "../viewerConnection";
 import { sendViewerCommand, ViewerKeysBar, XK } from "../components/ViewerKeysBar";
+import { TrackpadPad } from "../components/TrackpadPad";
+import { useDeviceShape } from "../native/NomadDeviceModule";
+import { laptopSplit } from "../foldLayout";
 import { GestureGuide, POINTER_MODE_HINTS, POINTER_MODE_LABELS } from "../components/GestureGuide";
 import { SessionToolbar, ToolbarChevron } from "../components/SessionToolbar";
 import { clipboardPolicyFor, clipboardTextToPaste, PASTE_AS_TYPING_LIMIT } from "../clipboardSync";
@@ -180,6 +183,27 @@ export function ViewerScreen({
   // iOS asks before an app reads the clipboard, so there we offer a
   // "Send clipboard" button instead of reading it automatically.
   const [clipboardOffer, setClipboardOffer] = useState(false);
+  // Fold posture and hardware keyboard (NomadDeviceModule).
+  const deviceShape = useDeviceShape();
+  const hardwareKeyboardRef = useRef(false);
+  const bodyRef = useRef<View | null>(null);
+  const [bodyFrame, setBodyFrame] = useState<{ y: number; height: number } | null>(null);
+
+  useEffect(() => {
+    hardwareKeyboardRef.current = deviceShape.hardwareKeyboard;
+    sendViewerCommand(webViewRef, { type: "setFocusOnTouch", enabled: deviceShape.hardwareKeyboard });
+  }, [deviceShape.hardwareKeyboard]);
+
+  // The crease comes in window coordinates; the split needs the body's.
+  // Re-measure when the fold changes too (rotation moves both).
+  const measureBody = useCallback(() => {
+    bodyRef.current?.measureInWindow((_x, y, _width, height) => {
+      setBodyFrame((prev) => (prev && prev.y === y && prev.height === height ? prev : { y, height }));
+    });
+  }, []);
+  useEffect(() => {
+    measureBody();
+  }, [deviceShape.fold, measureBody]);
 
   useEffect(() => {
     syncClipboardRef.current = syncClipboard;
@@ -793,6 +817,7 @@ export function ViewerScreen({
 
   function applyViewerPrefs(): void {
     sendViewerCommand(webViewRef, { type: "setPointerMode", mode: pointerModeRef.current });
+    sendViewerCommand(webViewRef, { type: "setFocusOnTouch", enabled: hardwareKeyboardRef.current });
     const prefs = settingsRef.current;
     if (!prefs) return;
     const effective = effectiveViewPrefs(prefs, devicePrefsRef.current);
@@ -845,6 +870,123 @@ export function ViewerScreen({
   const connected = connState.kind === "connected";
   const effective = settings ? effectiveViewPrefs(settings, devicePrefs) : null;
   const showChrome = !chromeHidden || !connected;
+  // iPhone Duo / Android foldable held like a laptop: screen above the
+  // crease, keys and a trackpad below it.
+  const laptop = connected ? laptopSplit(deviceShape.fold, bodyFrame) : null;
+
+  const displayPanel = (
+    <View style={styles.displayBar}>
+      <Pressable
+        onPress={() => changePointerMode(pointerMode === "touch" ? "trackpad" : "touch")}
+        style={styles.displayRow}
+        accessibilityRole="button"
+        accessibilityLabel={`Pointer mode: ${POINTER_MODE_LABELS[pointerMode]}. Tap to switch.`}
+      >
+        <Text style={styles.displayLabel}>Pointer</Text>
+        <Text style={styles.displayValue}>{POINTER_MODE_LABELS[pointerMode]}</Text>
+      </Pressable>
+      <Pressable
+        onPress={toggleScaleMode}
+        style={styles.displayRow}
+        accessibilityRole="button"
+        accessibilityLabel="Toggle scale mode"
+      >
+        <Text style={styles.displayLabel}>Scale</Text>
+        <Text style={styles.displayValue}>
+          {effective ? (effective.scaleMode === "fit" ? "Fit Screen" : "Actual Size") : "…"}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={cycleDisplayRegion}
+        style={styles.displayRow}
+        accessibilityRole="button"
+        accessibilityLabel="Cycle display region"
+      >
+        <Text style={styles.displayLabel}>Region</Text>
+        <Text style={styles.displayValue}>
+          {effective ? regionLabel(effective.displayRegion) : "…"}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={cycleQuality}
+        style={styles.displayRow}
+        accessibilityRole="button"
+        accessibilityLabel="Cycle quality"
+      >
+        <Text style={styles.displayLabel}>Quality</Text>
+        <Text style={styles.displayValue}>
+          {settings
+            ? `${qualityLabelFor(effectiveQuality)}${
+                autoQualityOn && effectiveQuality !== manualQuality ? " · Auto" : ""
+              }`
+            : "…"}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={() => setSyncClipboard((v) => !v)}
+        style={styles.displayRow}
+        accessibilityRole="togglebutton"
+        accessibilityState={{ selected: syncClipboard }}
+        accessibilityLabel="Toggle clipboard sync"
+      >
+        <Text style={styles.displayLabel}>Clipboard</Text>
+        <Text style={styles.displayValue}>{syncClipboard ? "On" : "Off"}</Text>
+      </Pressable>
+      {Platform.OS === "ios" && (
+        <Pressable
+          onPress={() => void sendClipboardToRemote()}
+          style={styles.displayRow}
+          accessibilityRole="button"
+          accessibilityLabel="Send clipboard to the remote machine"
+        >
+          <Text style={styles.displayLabel}>Send Clipboard</Text>
+          <Text style={styles.displayValue}>{clipboardOffer ? "New" : "Send"}</Text>
+        </Pressable>
+      )}
+      <Pressable
+        onPress={() => setShowGestures(true)}
+        style={[styles.displayRow, styles.displayRowLast]}
+        accessibilityRole="button"
+        accessibilityLabel="Show touch gestures"
+      >
+        <Text style={styles.displayLabel}>Gestures</Text>
+        <Text style={styles.displayValue}>›</Text>
+      </Pressable>
+    </View>
+  );
+  const keysBar = (
+    <ViewerKeysBar
+      theme={theme}
+      webViewRef={webViewRef}
+      sticky={sticky}
+      onToggleSticky={toggleSticky}
+      softKeyboardVisible={softKeyboardVisible}
+      onToggleSoftKeyboard={toggleSoftKeyboard}
+      onPasteAsTyping={() => void pasteAsTyping()}
+    />
+  );
+  // The phone keyboard types into this invisible field; every edit is
+  // replayed into the remote session.
+  const hiddenKeyboardInput = (
+    <TextInput
+      ref={keyboardInputRef}
+      value={keyboardText}
+      onChangeText={handleKeyboardText}
+      style={styles.hiddenInput}
+      multiline
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete="off"
+      spellCheck={false}
+      importantForAutofill="no"
+      // Android: commit every key immediately (no word composition),
+      // so typing reaches the remote machine as you type.
+      keyboardType={Platform.OS === "android" ? "visible-password" : "default"}
+      caretHidden
+      contextMenuHidden
+      accessibilityLabel="Type to the remote machine"
+    />
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -870,332 +1012,242 @@ export function ViewerScreen({
           edge-to-edge, so the window no longer shrinks for the keyboard.
           The padding is the measured overlap, so it is 0 wherever the OS
           does resize. */}
-      <KeyboardAvoidingView style={styles.body} behavior="padding">
-        {connState.kind === "failed" ? (
-          <View style={styles.center}>
-            <Text style={styles.errorTitle}>{connState.lost ? "Connection Lost" : "Couldn't Connect"}</Text>
-            <Text style={styles.errorDetail}>{connState.reason}</Text>
-            <Pressable
-              onPress={resetAndConnect}
-              style={styles.retryButton}
-              accessibilityRole="button"
-              accessibilityLabel="Retry connection"
-            >
-              <Text style={styles.retryLabel}>Retry</Text>
-            </Pressable>
-          </View>
-        ) : connState.kind === "authFailed" ? (
-          <View style={styles.center}>
-            <Text style={styles.errorTitle}>Authentication Failed</Text>
-            <Text style={styles.errorDetail}>
-              The server rejected the credentials. Check the password
-              {username ? ` for “${username}”` : ""} and try again. macOS Screen
-              Sharing also needs your Mac username.
-            </Text>
-            <TextInput
-              value={authUsername}
-              onChangeText={setAuthUsername}
-              placeholder="Mac username (macOS only)"
-              placeholderTextColor={theme.muted}
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              accessibilityLabel="Mac username"
-              accessibilityHint="Optional: your Mac account short name, for macOS Screen Sharing"
-              returnKeyType="next"
-            />
-            <TextInput
-              value={authPassword}
-              onChangeText={setAuthPassword}
-              placeholder={password ? "Password (blank keeps the last one)" : "VNC password"}
-              placeholderTextColor={theme.muted}
-              style={styles.input}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              accessibilityLabel="VNC password"
-              accessibilityHint="Re-enter the VNC server password"
-              returnKeyType="go"
-              onSubmitEditing={handleAuthRetry}
-            />
-            <Pressable
-              onPress={handleAuthRetry}
-              style={styles.retryButton}
-              accessibilityRole="button"
-              accessibilityLabel="Retry with new password"
-            >
-              <Text style={styles.retryLabel}>Connect</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.webviewWrap}>
-            <WebView
-              key={`viewer-${webviewKey}`}
-              ref={webViewRef}
-              originWhitelist={["*"]}
-              // The asset server's loopback origin makes the page a secure
-              // context. Without a base URL it is an opaque origin with no
-              // crypto.subtle, and macOS Screen Sharing sign-in (Apple
-              // Remote Desktop auth) stalls before sending credentials.
-              source={{ html, baseUrl: session.assetBaseUrl }}
-              style={styles.webview}
-              injectedJavaScriptBeforeContentLoaded={POST_MESSAGE_SHIM}
-              onMessage={handleViewerMessage}
-              onLoadEnd={handlePageLoadEnd}
-              onError={(e) => {
-                handlePageError(e.nativeEvent.description ?? "Unknown load error");
-              }}
-              onHttpError={(e) => {
-                handlePageError(`HTTP ${e.nativeEvent.statusCode}`);
-              }}
-              onContentProcessDidTerminate={() => {
-                if (!mountedRef.current || intentionalCloseRef.current || authFailedRef.current) return;
-                remountViewerRef.current();
-              }}
-              onRenderProcessGone={() => {
-                if (!mountedRef.current || intentionalCloseRef.current || authFailedRef.current) return;
-                remountViewerRef.current();
-              }}
-              // The viewer handles every gesture itself (input.mjs):
-              // no native pinch-zoom, scrolling, or overscroll bounce.
-              scalesPageToFit={false}
-              setBuiltInZoomControls={false}
-              scrollEnabled={false}
-              bounces={false}
-              overScrollMode="never"
-              allowsInlineMediaPlayback
-              mediaPlaybackRequiresUserAction={false}
-            />
-            {connected && chromeHidden && (
-              <View style={styles.restoreRow} pointerEvents="box-none">
-                <Pressable
-                  onPress={() => setChromeHidden(false)}
-                  style={styles.restore}
-                  accessibilityRole="button"
-                  accessibilityLabel="Show toolbar"
-                >
-                  <ToolbarChevron color={theme.text} />
-                  <Text style={styles.restoreLabel}>Toolbar</Text>
-                </Pressable>
-              </View>
-            )}
-            {connected && linkHealth?.state === "stalled" && (
-              <View style={styles.stallCard} accessibilityRole="alert">
-                <Text style={styles.tipTitle}>Not Responding</Text>
-                <Text style={styles.tipText}>
-                  {describeStall(session.label || session.host || "The computer", connectionPath)}
-                  {" "}Reconnects on its own if this keeps up.
-                </Text>
-                <View style={styles.tipActions}>
-                  <Pressable onPress={resetAndConnect} accessibilityRole="button" hitSlop={8}>
-                    <Text style={styles.link}>Reconnect Now</Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
-            {connected && linkHealth?.state === "slow" && (
-              <View style={styles.healthRow} pointerEvents="none">
-                <View style={styles.floatingChip}>
-                  <Text style={styles.floatingChipLabel}>
-                    {typeof linkHealth.latencyMs === "number" ? `Slow · ${linkHealth.latencyMs} ms` : "Slow"}
-                  </Text>
-                </View>
-              </View>
-            )}
-            {connected && zoomLevel > 1.01 && (
-              <View style={styles.floatingRow} pointerEvents="box-none">
-                <Pressable
-                  onPress={() => sendViewerCommand(webViewRef, { type: "resetView" })}
-                  style={styles.floatingChip}
-                  accessibilityRole="button"
-                  accessibilityLabel="Reset zoom"
-                >
-                  <Text style={styles.floatingChipLabel}>{`${zoomLevel.toFixed(1)}× · Reset`}</Text>
-                </Pressable>
-              </View>
-            )}
-            {connected && showTip && (
-              <View style={styles.tipCard}>
-                <Text style={styles.tipTitle}>
-                  {POINTER_MODE_LABELS[pointerMode]} Mode
-                </Text>
-                <Text style={styles.tipText}>
-                  Two-finger tap right-clicks. Pinch to zoom.
-                </Text>
-                <View style={styles.tipActions}>
+      <KeyboardAvoidingView style={styles.body} behavior="padding" enabled={!laptop}>
+        <View ref={bodyRef} style={styles.body} onLayout={measureBody} collapsable={false}>
+          {connState.kind === "failed" ? (
+            <View style={styles.center}>
+              <Text style={styles.errorTitle}>{connState.lost ? "Connection Lost" : "Couldn't Connect"}</Text>
+              <Text style={styles.errorDetail}>{connState.reason}</Text>
+              <Pressable
+                onPress={resetAndConnect}
+                style={styles.retryButton}
+                accessibilityRole="button"
+                accessibilityLabel="Retry connection"
+              >
+                <Text style={styles.retryLabel}>Retry</Text>
+              </Pressable>
+            </View>
+          ) : connState.kind === "authFailed" ? (
+            <View style={styles.center}>
+              <Text style={styles.errorTitle}>Authentication Failed</Text>
+              <Text style={styles.errorDetail}>
+                The server rejected the credentials. Check the password
+                {username ? ` for “${username}”` : ""} and try again. macOS Screen
+                Sharing also needs your Mac username.
+              </Text>
+              <TextInput
+                value={authUsername}
+                onChangeText={setAuthUsername}
+                placeholder="Mac username (macOS only)"
+                placeholderTextColor={theme.muted}
+                style={styles.input}
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Mac username"
+                accessibilityHint="Optional: your Mac account short name, for macOS Screen Sharing"
+                returnKeyType="next"
+              />
+              <TextInput
+                value={authPassword}
+                onChangeText={setAuthPassword}
+                placeholder={password ? "Password (blank keeps the last one)" : "VNC password"}
+                placeholderTextColor={theme.muted}
+                style={styles.input}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="VNC password"
+                accessibilityHint="Re-enter the VNC server password"
+                returnKeyType="go"
+                onSubmitEditing={handleAuthRetry}
+              />
+              <Pressable
+                onPress={handleAuthRetry}
+                style={styles.retryButton}
+                accessibilityRole="button"
+                accessibilityLabel="Retry with new password"
+              >
+                <Text style={styles.retryLabel}>Connect</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={laptop ? [styles.webviewWrap, { flex: 0, height: laptop.top }] : styles.webviewWrap}>
+              <WebView
+                key={`viewer-${webviewKey}`}
+                ref={webViewRef}
+                originWhitelist={["*"]}
+                // The asset server's loopback origin makes the page a secure
+                // context. Without a base URL it is an opaque origin with no
+                // crypto.subtle, and macOS Screen Sharing sign-in (Apple
+                // Remote Desktop auth) stalls before sending credentials.
+                source={{ html, baseUrl: session.assetBaseUrl }}
+                style={styles.webview}
+                injectedJavaScriptBeforeContentLoaded={POST_MESSAGE_SHIM}
+                onMessage={handleViewerMessage}
+                onLoadEnd={handlePageLoadEnd}
+                onError={(e) => {
+                  handlePageError(e.nativeEvent.description ?? "Unknown load error");
+                }}
+                onHttpError={(e) => {
+                  handlePageError(`HTTP ${e.nativeEvent.statusCode}`);
+                }}
+                onContentProcessDidTerminate={() => {
+                  if (!mountedRef.current || intentionalCloseRef.current || authFailedRef.current) return;
+                  remountViewerRef.current();
+                }}
+                onRenderProcessGone={() => {
+                  if (!mountedRef.current || intentionalCloseRef.current || authFailedRef.current) return;
+                  remountViewerRef.current();
+                }}
+                // The viewer handles every gesture itself (input.mjs):
+                // no native pinch-zoom, scrolling, or overscroll bounce.
+                scalesPageToFit={false}
+                setBuiltInZoomControls={false}
+                scrollEnabled={false}
+                bounces={false}
+                overScrollMode="never"
+                allowsInlineMediaPlayback
+                mediaPlaybackRequiresUserAction={false}
+              />
+              {connected && chromeHidden && (
+                <View style={styles.restoreRow} pointerEvents="box-none">
                   <Pressable
-                    onPress={() => {
-                      dismissTip();
-                      setShowGestures(true);
-                    }}
+                    onPress={() => setChromeHidden(false)}
+                    style={styles.restore}
                     accessibilityRole="button"
-                    hitSlop={8}
+                    accessibilityLabel="Show toolbar"
                   >
-                    <Text style={styles.link}>All Gestures</Text>
-                  </Pressable>
-                  <Pressable onPress={dismissTip} accessibilityRole="button" hitSlop={8}>
-                    <Text style={styles.link}>Got It</Text>
+                    <ToolbarChevron color={theme.text} />
+                    <Text style={styles.restoreLabel}>Toolbar</Text>
                   </Pressable>
                 </View>
-              </View>
-            )}
-            {showGestures && (
-              <View style={styles.sheetBackdrop}>
-                <View style={styles.sheet}>
-                  <View style={styles.sheetHeader}>
-                    <Text style={styles.sheetTitle}>
-                      Gestures · {POINTER_MODE_LABELS[pointerMode]} Mode
-                    </Text>
-                    <Pressable
-                      onPress={() => setShowGestures(false)}
-                      accessibilityRole="button"
-                      accessibilityLabel="Close gestures"
-                      hitSlop={12}
-                    >
-                      <Text style={styles.link}>Done</Text>
+              )}
+              {connected && linkHealth?.state === "stalled" && (
+                <View style={styles.stallCard} accessibilityRole="alert">
+                  <Text style={styles.tipTitle}>Not Responding</Text>
+                  <Text style={styles.tipText}>
+                    {describeStall(session.label || session.host || "The computer", connectionPath)}
+                    {" "}Reconnects on its own if this keeps up.
+                  </Text>
+                  <View style={styles.tipActions}>
+                    <Pressable onPress={resetAndConnect} accessibilityRole="button" hitSlop={8}>
+                      <Text style={styles.link}>Reconnect Now</Text>
                     </Pressable>
                   </View>
-                  <ScrollView contentContainerStyle={styles.sheetBody}>
-                    <Text style={styles.sheetHint}>{POINTER_MODE_HINTS[pointerMode]}</Text>
-                    <GestureGuide theme={theme} mode={pointerMode} />
-                    <Text style={styles.sheetHint}>
-                      A mouse or trackpad connected to this {Platform.OS === "ios" ? "iPad or iPhone" : "device"} works
-                      directly. The Keyboard bar has Ctrl, Alt, function keys, and Paste.
-                    </Text>
-                  </ScrollView>
                 </View>
+              )}
+              {connected && linkHealth?.state === "slow" && (
+                <View style={styles.healthRow} pointerEvents="none">
+                  <View style={styles.floatingChip}>
+                    <Text style={styles.floatingChipLabel}>
+                      {typeof linkHealth.latencyMs === "number" ? `Slow · ${linkHealth.latencyMs} ms` : "Slow"}
+                    </Text>
+                  </View>
+                </View>
+              )}
+              {connected && zoomLevel > 1.01 && (
+                <View style={styles.floatingRow} pointerEvents="box-none">
+                  <Pressable
+                    onPress={() => sendViewerCommand(webViewRef, { type: "resetView" })}
+                    style={styles.floatingChip}
+                    accessibilityRole="button"
+                    accessibilityLabel="Reset zoom"
+                  >
+                    <Text style={styles.floatingChipLabel}>{`${zoomLevel.toFixed(1)}× · Reset`}</Text>
+                  </Pressable>
+                </View>
+              )}
+              {connected && showTip && (
+                <View style={styles.tipCard}>
+                  <Text style={styles.tipTitle}>
+                    {POINTER_MODE_LABELS[pointerMode]} Mode
+                  </Text>
+                  <Text style={styles.tipText}>
+                    Two-finger tap right-clicks. Pinch to zoom.
+                  </Text>
+                  <View style={styles.tipActions}>
+                    <Pressable
+                      onPress={() => {
+                        dismissTip();
+                        setShowGestures(true);
+                      }}
+                      accessibilityRole="button"
+                      hitSlop={8}
+                    >
+                      <Text style={styles.link}>All Gestures</Text>
+                    </Pressable>
+                    <Pressable onPress={dismissTip} accessibilityRole="button" hitSlop={8}>
+                      <Text style={styles.link}>Got It</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
+              {showGestures && (
+                <View style={styles.sheetBackdrop}>
+                  <View style={styles.sheet}>
+                    <View style={styles.sheetHeader}>
+                      <Text style={styles.sheetTitle}>
+                        Gestures · {POINTER_MODE_LABELS[pointerMode]} Mode
+                      </Text>
+                      <Pressable
+                        onPress={() => setShowGestures(false)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Close gestures"
+                        hitSlop={12}
+                      >
+                        <Text style={styles.link}>Done</Text>
+                      </Pressable>
+                    </View>
+                    <ScrollView contentContainerStyle={styles.sheetBody}>
+                      <Text style={styles.sheetHint}>{POINTER_MODE_HINTS[pointerMode]}</Text>
+                      <GestureGuide theme={theme} mode={pointerMode} />
+                      <Text style={styles.sheetHint}>
+                        A mouse or trackpad connected to this {Platform.OS === "ios" ? "iPad or iPhone" : "device"} works
+                        directly. The Keyboard bar has Ctrl, Alt, function keys, and Paste.
+                      </Text>
+                    </ScrollView>
+                  </View>
+                </View>
+              )}
+              {statusLabel && (
+                <View style={styles.loadingOverlay} pointerEvents="none">
+                  <ActivityIndicator
+                    size="large"
+                    color={theme.accent}
+                    accessibilityLabel={statusLabel}
+                  />
+                  <Text style={styles.loadingText}>{statusLabel}</Text>
+                </View>
+              )}
+              {loadError && (
+                <View style={styles.loadingOverlay} pointerEvents="none">
+                  <Text style={styles.errorDetail}>{loadError}</Text>
+                </View>
+              )}
+            </View>
+          )}
+          {laptop ? (
+            <>
+              <View style={{ height: laptop.crease }} />
+              <View style={[styles.deck, { height: laptop.bottom }]}>
+                {keysBar}
+                {showDisplay && displayPanel}
+                <TrackpadPad theme={theme} webViewRef={webViewRef} />
+                {hiddenKeyboardInput}
               </View>
-            )}
-            {statusLabel && (
-              <View style={styles.loadingOverlay} pointerEvents="none">
-                <ActivityIndicator
-                  size="large"
-                  color={theme.accent}
-                  accessibilityLabel={statusLabel}
-                />
-                <Text style={styles.loadingText}>{statusLabel}</Text>
-              </View>
-            )}
-            {loadError && (
-              <View style={styles.loadingOverlay} pointerEvents="none">
-                <Text style={styles.errorDetail}>{loadError}</Text>
-              </View>
-            )}
-          </View>
-        )}
-        {showDisplay && connected && (
-          <View style={styles.displayBar}>
-            <Pressable
-              onPress={() => changePointerMode(pointerMode === "touch" ? "trackpad" : "touch")}
-              style={styles.displayRow}
-              accessibilityRole="button"
-              accessibilityLabel={`Pointer mode: ${POINTER_MODE_LABELS[pointerMode]}. Tap to switch.`}
-            >
-              <Text style={styles.displayLabel}>Pointer</Text>
-              <Text style={styles.displayValue}>{POINTER_MODE_LABELS[pointerMode]}</Text>
-            </Pressable>
-            <Pressable
-              onPress={toggleScaleMode}
-              style={styles.displayRow}
-              accessibilityRole="button"
-              accessibilityLabel="Toggle scale mode"
-            >
-              <Text style={styles.displayLabel}>Scale</Text>
-              <Text style={styles.displayValue}>
-                {effective ? (effective.scaleMode === "fit" ? "Fit Screen" : "Actual Size") : "…"}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={cycleDisplayRegion}
-              style={styles.displayRow}
-              accessibilityRole="button"
-              accessibilityLabel="Cycle display region"
-            >
-              <Text style={styles.displayLabel}>Region</Text>
-              <Text style={styles.displayValue}>
-                {effective ? regionLabel(effective.displayRegion) : "…"}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={cycleQuality}
-              style={styles.displayRow}
-              accessibilityRole="button"
-              accessibilityLabel="Cycle quality"
-            >
-              <Text style={styles.displayLabel}>Quality</Text>
-              <Text style={styles.displayValue}>
-                {settings
-                  ? `${qualityLabelFor(effectiveQuality)}${
-                      autoQualityOn && effectiveQuality !== manualQuality ? " · Auto" : ""
-                    }`
-                  : "…"}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setSyncClipboard((v) => !v)}
-              style={styles.displayRow}
-              accessibilityRole="togglebutton"
-              accessibilityState={{ selected: syncClipboard }}
-              accessibilityLabel="Toggle clipboard sync"
-            >
-              <Text style={styles.displayLabel}>Clipboard</Text>
-              <Text style={styles.displayValue}>{syncClipboard ? "On" : "Off"}</Text>
-            </Pressable>
-            {Platform.OS === "ios" && (
-              <Pressable
-                onPress={() => void sendClipboardToRemote()}
-                style={styles.displayRow}
-                accessibilityRole="button"
-                accessibilityLabel="Send clipboard to the remote machine"
-              >
-                <Text style={styles.displayLabel}>Send Clipboard</Text>
-                <Text style={styles.displayValue}>{clipboardOffer ? "New" : "Send"}</Text>
-              </Pressable>
-            )}
-            <Pressable
-              onPress={() => setShowGestures(true)}
-              style={[styles.displayRow, styles.displayRowLast]}
-              accessibilityRole="button"
-              accessibilityLabel="Show touch gestures"
-            >
-              <Text style={styles.displayLabel}>Gestures</Text>
-              <Text style={styles.displayValue}>›</Text>
-            </Pressable>
-          </View>
-        )}
-        {keyboardOpen && connected && (
-          <>
-            <ViewerKeysBar
-              theme={theme}
-              webViewRef={webViewRef}
-              sticky={sticky}
-              onToggleSticky={toggleSticky}
-              softKeyboardVisible={softKeyboardVisible}
-              onToggleSoftKeyboard={toggleSoftKeyboard}
-              onPasteAsTyping={() => void pasteAsTyping()}
-            />
-            {/* The phone keyboard types into this invisible field; every
-                edit is replayed into the remote session. */}
-            <TextInput
-              ref={keyboardInputRef}
-              value={keyboardText}
-              onChangeText={handleKeyboardText}
-              style={styles.hiddenInput}
-              multiline
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="off"
-              spellCheck={false}
-              importantForAutofill="no"
-              // Android: commit every key immediately (no word composition),
-              // so typing reaches the remote machine as you type.
-              keyboardType={Platform.OS === "android" ? "visible-password" : "default"}
-              caretHidden
-              contextMenuHidden
-              accessibilityLabel="Type to the remote machine"
-            />
-          </>
-        )}
+            </>
+          ) : (
+            <>
+              {showDisplay && connected && displayPanel}
+              {keyboardOpen && connected && (
+                <>
+                  {keysBar}
+                  {hiddenKeyboardInput}
+                </>
+              )}
+            </>
+          )}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -1382,6 +1434,9 @@ function makeStyles(theme: Theme) {
       color: theme.accent,
       fontSize: 16,
       fontWeight: "600",
+    },
+    deck: {
+      backgroundColor: theme.toolbar,
     },
     webviewWrap: {
       flex: 1,
