@@ -5,6 +5,8 @@ All notable changes to NomadVNC. Versions follow
 
 ## Unreleased
 
+## 1.4.0 — 2026-11-30
+
 - Android: the app no longer crashes when you sign in to Tailscale, or on the home screen right after signing in to a Nomad account with the email link. The Tailscale engine looked for a folder to keep its log state in, found none it could write to on Android, and stopped the app. It now keeps that state inside the app's own storage.
 - Foldable phones: an iPhone Duo or Android foldable stood up like a laptop splits the session at the crease, with the remote screen above it and the key bar plus a trackpad below. iPhone Duo support needs iOS 27.1.
 - With a hardware keyboard on an iPad, iPhone or Android device, touching the remote screen sends every key straight to the remote machine, including arrows, Esc, function keys and shortcuts. Before, only plain typing got through, and only while the Keyboard panel was open.

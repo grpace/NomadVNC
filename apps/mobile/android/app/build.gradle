@@ -82,8 +82,8 @@ android {
         applicationId "com.nomadvnc"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 9
-        versionName "1.3.3"
+        versionCode 10
+        versionName "1.4.0"
     }
     // Debug builds use Gradle's per-machine debug keystore
     // (~/.android/debug.keystore). Release builds use the upload key named by
