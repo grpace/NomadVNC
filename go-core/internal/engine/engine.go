@@ -16,6 +16,7 @@ import (
 	"github.com/nomadvnc/nomadvnc/go-core/internal/proxy"
 	"github.com/nomadvnc/nomadvnc/go-core/internal/session"
 	"tailscale.com/client/local"
+	"tailscale.com/envknob"
 	"tailscale.com/ipn"
 	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/tsnet"
@@ -369,6 +370,10 @@ func (e *Engine) ensureServer() (*local.Client, error) {
 		return nil, err
 	}
 
+	// tsnet uploads its diagnostic logs to log.tailscale.com unless told
+	// not to. NomadVNC promises no telemetry, so the embedded node never
+	// sends them; the logs stay in the state dir.
+	envknob.SetNoLogsNoSupport()
 	server := &tsnet.Server{
 		Hostname:   e.cfg.Hostname,
 		Dir:        e.cfg.StateDir,
