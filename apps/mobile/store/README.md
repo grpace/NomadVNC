@@ -12,7 +12,7 @@ the repo.
 | Account deletion | https://greg.tech/nomadvnc/delete-account |
 | Product page | https://greg.tech/nomadvnc |
 | Contact email | hello@greg.tech |
-| Version | The first store build is the next release after 1.4.0: it carries the 16 KB page fix Play requires. Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` must rise with every upload. |
+| Version | 1.4.1 or later (the first with the 16 KB page fix Play requires). Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` must rise with every upload. |
 
 ## Play Store
 

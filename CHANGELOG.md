@@ -5,6 +5,9 @@ All notable changes to NomadVNC. Versions follow
 
 ## Unreleased
 
+## 1.4.1 — 2026-11-30
+
+- Android: the app no longer lists fingerprint or biometric permissions. It never used them; a storage library added them.
 - The built-in Tailscale no longer sends its diagnostic logs to Tailscale's log server (log.tailscale.com). They stay on your device, as the privacy policy says. Signing in and connecting work the same.
 
 - Android: the app starts on phones that use 16 KB memory pages, as newer Android devices can. Before, it closed at launch on them because the engine library was built for 4 KB pages. Google Play also requires 16 KB support for new apps and updates.
