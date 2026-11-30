@@ -1,0 +1,10 @@
+Welcome to the NomadVNC demo computer.
+
+This is a throwaway Linux desktop. Feel free to open files, type, and
+move windows around. Nothing you do here is kept: the computer resets
+to this state whenever it restarts.
+
+Try:
+- Tap to click, drag to move the pointer.
+- Pinch to zoom.
+- Open the keyboard and type into this file.

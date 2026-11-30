@@ -1,0 +1,18 @@
+# The review demo server. Run on a host with a public address:
+#   DEMO_VNC_PASSWORD=... docker compose up -d --build
+# and open TCP 5900 (or the port below) in its firewall.
+services:
+  demo:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      DEMO_VNC_PASSWORD: ${DEMO_VNC_PASSWORD:?set DEMO_VNC_PASSWORD}
+    ports:
+      - "${DEMO_VNC_PORT:-5900}:5900"
+    read_only: false
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 256
+    cpus: 1.0

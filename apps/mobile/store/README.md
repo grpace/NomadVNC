@@ -129,7 +129,8 @@ its password.
 > move the pointer and tap to click; the keyboard button opens the
 > keyboard.
 >
-> Demo VNC server: HOST, port PORT, password PASSWORD.
+> Demo VNC server: HOST, port PORT, password PASSWORD. (Run it from
+> `demo/review-server`.)
 >
 > Sign In with Tailscale and the optional Nomad account (email link)
 > are not needed for the test. Account deletion is in Settings →

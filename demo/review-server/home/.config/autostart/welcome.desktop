@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+Exec=mousepad /home/demo/Documents/Welcome.txt
