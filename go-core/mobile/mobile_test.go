@@ -2,6 +2,8 @@ package mobile
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/nomadvnc/nomadvnc/go-core/internal/session"
@@ -39,5 +41,21 @@ func TestDrainEvents(t *testing.T) {
 	// Channel is empty now; a second drain returns nothing and does not block.
 	if rest := drainEvents(ch); len(rest) != 0 {
 		t.Fatalf("expected empty second drain, got %d", len(rest))
+	}
+}
+
+// Configure must give Tailscale a logs dir inside the state dir: on
+// Android logpolicy.LogsDir otherwise panics and kills the app.
+func TestConfigureSetsLogsDir(t *testing.T) {
+	t.Setenv("TS_LOGS_DIR", "")
+	stateDir := t.TempDir()
+	Configure(stateDir, "test-phone")
+
+	want := filepath.Join(stateDir, "logs")
+	if got := os.Getenv("TS_LOGS_DIR"); got != want {
+		t.Fatalf("TS_LOGS_DIR = %q, want %q", got, want)
+	}
+	if fi, err := os.Stat(want); err != nil || !fi.IsDir() {
+		t.Fatalf("logs dir not created: %v", err)
 	}
 }

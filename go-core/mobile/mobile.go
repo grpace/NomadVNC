@@ -10,6 +10,8 @@ package mobile
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 
 	"github.com/nomadvnc/nomadvnc/go-core/internal/config"
 	"github.com/nomadvnc/nomadvnc/go-core/internal/engine"
@@ -30,12 +32,30 @@ func ConfigureStateDir(stateDir string) {
 // hostname. os.Hostname on iOS is "localhost", which would otherwise
 // register the node as NomadVNC-localhost.
 func Configure(stateDir, suggestedHost string) {
+	useLogsDir(stateDir)
 	cfg := config.Default()
 	cfg.StateDir = stateDir
 	auto := config.AutomaticHostname(suggestedHost)
 	cfg.Hostname = auto
 	cfg.DefaultHostname = auto
 	sharedEngine = engine.New(cfg)
+}
+
+// useLogsDir points Tailscale's log state at a directory inside the app's
+// own storage. Without it, tsnet's logpolicy.LogsDir finds no writable
+// place on Android (no $HOME or cache dir, cwd "/", no temp dir) and
+// panics with "no safe place found to store log state", killing the app
+// the moment the tailnet starts. Tailscale's Android app sets the same
+// variable. An existing TS_LOGS_DIR is kept.
+func useLogsDir(stateDir string) {
+	if stateDir == "" || os.Getenv("TS_LOGS_DIR") != "" {
+		return
+	}
+	dir := filepath.Join(stateDir, "logs")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return
+	}
+	_ = os.Setenv("TS_LOGS_DIR", dir)
 }
 
 // SetTailscaleHostname stores a name chosen in Settings. An empty name
