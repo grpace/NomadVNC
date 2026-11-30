@@ -308,7 +308,10 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006"
           gomobile init
           mkdir -p ../apps/mobile/android/app/libs
+          # 16 KB pages: Play requires it for API 35+ targets, and a
+          # 4 KB-aligned libgojni.so fails to load on 16 KB devices.
           gomobile bind -androidapi 24 \
+            -ldflags='-extldflags=-Wl,-z,max-page-size=16384' \
             -o ../apps/mobile/android/app/libs/mobile.aar \
             -target=android/arm64,android/amd64 ./mobile
       - name: Configure release signing
@@ -348,6 +351,7 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           ./gradlew assembleRelease bundleRelease --no-daemon
+          node ../../../scripts/check-android-16k.mjs app/build/outputs/apk/release/app-release.apk
           version="$(node -p "require('../package.json').version")"
           mkdir -p "$GITHUB_WORKSPACE/apps/mobile/play"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/apps/mobile/play/NomadVNC-${version}.aab"

@@ -5,6 +5,8 @@ All notable changes to NomadVNC. Versions follow
 
 ## Unreleased
 
+- Android: the app starts on phones that use 16 KB memory pages, as newer Android devices can. Before, it closed at launch on them because the engine library was built for 4 KB pages. Google Play also requires 16 KB support for new apps and updates.
+
 ## 1.4.0 — 2026-11-30
 
 - Android: the app no longer crashes when you sign in to Tailscale, or on the home screen right after signing in to a Nomad account with the email link. The Tailscale engine looked for a folder to keep its log state in, found none it could write to on Android, and stopped the app. It now keeps that state inside the app's own storage.

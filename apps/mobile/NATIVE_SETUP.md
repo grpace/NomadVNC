@@ -92,8 +92,15 @@ cd go-core
 # iOS (on a Mac):
 gomobile bind -o ../apps/mobile/ios/Mobile.xcframework -target=ios,iossimulator ./mobile
 # Android:
-gomobile bind -o ../apps/mobile/android/app/libs/mobile.aar -target=android/arm64,android/amd64 ./mobile
+gomobile bind -ldflags='-extldflags=-Wl,-z,max-page-size=16384' \
+  -o ../apps/mobile/android/app/libs/mobile.aar -target=android/arm64,android/amd64 ./mobile
 ```
+
+The `max-page-size=16384` flag aligns the engine for 16 KB memory pages.
+Google Play requires that for apps targeting API 35 or later, and
+without it the app crashes at launch on 16 KB devices (libgojni.so fails
+to load). `node scripts/check-android-16k.mjs <apk>` checks every native
+library in an APK; CI runs it on each release build.
 
 Both outputs are gitignored build artifacts — rebuild after any
 `go-core/mobile` change.
@@ -158,6 +165,7 @@ export JAVA_HOME=/path/to/jdk-17 PATH=$JAVA_HOME/bin:$HOME/go/bin:$PATH
 export ANDROID_HOME=$HOME/Android/Sdk ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006
 # 1. Go engine → AAR (add android/arm64 for real phones)
 cd go-core && gomobile bind -androidapi 24 \
+  -ldflags='-extldflags=-Wl,-z,max-page-size=16384' \
   -o ../apps/mobile/android/app/libs/mobile.aar -target=android/arm64,android/amd64 ./mobile
 # 2. APK
 cd ../apps/mobile/android && ./gradlew assembleDebug
