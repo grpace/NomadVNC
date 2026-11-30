@@ -12,7 +12,7 @@ the repo.
 | Account deletion | https://greg.tech/nomadvnc/delete-account |
 | Product page | https://greg.tech/nomadvnc |
 | Contact email | hello@greg.tech |
-| Version | 1.0.0 (Android `versionCode` 1, iOS build 1) |
+| Version | The first store build is the next release after 1.4.0: it carries the 16 KB page fix Play requires. Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` must rise with every upload. |
 
 ## Play Store
 
@@ -66,7 +66,18 @@ Data safety, stated the way the app actually behaves:
   decrypt those passwords. Say that; do not mark the account data as
   end-to-end encrypted.
 - The app connects to VNC servers the user chooses, and to Tailscale
-  only after the user signs in.
+  only after the user signs in. Joining a tailnet registers the
+  device's name and addresses with Tailscale under the user's own
+  Tailscale account: a transfer the user starts, which Play does not
+  count as sharing. The built-in Tailscale sends Tailscale no logs.
+- Data safety form: collected (only with an account) Email address and
+  "Other user-generated content" (saved computers and shares), both
+  for App functionality and Account management, encrypted in transit,
+  deletable. Not shared. No data collected without an account.
+- Account deletion URL: https://greg.tech/nomadvnc/delete-account. The
+  app also deletes the account from Settings.
+- App access: no login is needed to use the app. Point reviewers at the
+  demo VNC server (see Review Notes below).
 
 ## App Store
 
@@ -79,7 +90,7 @@ Text is in `app-store/en-US/`.
 | `promotional_text.txt` | 170 characters, editable without a new build |
 | `keywords.txt` | 100 characters, commas, no space after a comma |
 | `description.txt` | 4,000 characters |
-| `whats_new.txt` | What's New for 1.0.0 |
+| `whats_new.txt` | What's New (App Store Connect doesn't show it for a first version) |
 | `privacy_url.txt`, `support_url.txt`, `marketing_url.txt` | the live pages |
 
 Suggested console answers:
@@ -89,6 +100,40 @@ Suggested console answers:
 - Copyright: 2026 Greg Pace
 - Export compliance: `ITSAppUsesNonExemptEncryption` is false (standard
   encryption only)
+- Keywords: no other company's trademarks (guideline 2.3.7), so
+  "tailscale" stays out of `keywords.txt`; the description may name it.
+
+App Privacy (the "nutrition label"), matching
+`ios/NomadVNC/PrivacyInfo.xcprivacy`:
+
+- Tracking: no.
+- Data linked to the user, collected only with a Nomad account, all
+  for App Functionality: Contact Info → Email Address; User Content →
+  Other User Content (saved computers, shares); Identifiers → User ID
+  (the account's id).
+- Nothing else. No diagnostics, usage data, or location: the apps have
+  no analytics, and the built-in Tailscale sends Tailscale no logs.
+
+### Review Notes
+
+Paste into App Store Connect → App Review Information → Notes, and
+Play Console → App access. Fill in the demo server first; never commit
+its password.
+
+> NomadVNC is a VNC client (remote desktop viewer). It connects only to
+> computers the user runs a VNC server on, or has been given access to;
+> we provide no content and no host computers. No account is needed.
+>
+> To test: on the home screen, enter the demo server below under Manual
+> Connection, with its password, and tap Connect. Touch the screen to
+> move the pointer and tap to click; the keyboard button opens the
+> keyboard.
+>
+> Demo VNC server: HOST, port PORT, password PASSWORD.
+>
+> Sign In with Tailscale and the optional Nomad account (email link)
+> are not needed for the test. Account deletion is in Settings →
+> Account → Delete Account…
 
 iPhone screenshots are 1320×2868, the 6.9-inch size App Store
 Connect accepts. iPad screenshots are 2064×2752, the 13-inch size.

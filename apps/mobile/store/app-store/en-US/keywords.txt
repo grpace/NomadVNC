@@ -1,1 +1,1 @@
-vnc,remote desktop,tailscale,screen sharing,vnc client,remote access,clipboard,homelab
+vnc,remote desktop,screen sharing,vnc client,remote access,remote control,clipboard,homelab,vpn

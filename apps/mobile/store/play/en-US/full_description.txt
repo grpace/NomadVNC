@@ -1,6 +1,6 @@
 NomadVNC is a remote desktop app for any computer you have access to. Connect on your local network, or from anywhere through a VPN. Tailscale is built in and stays off until you sign in. No port forwarding, and no account required.
 
-Save the computers you use most and open them in one tap, or type an address when a computer is not saved yet. Sign in with Tailscale to see the machines on your tailnet. Choose Touch or Trackpad mode, pinch to zoom, and use the on-screen keyboard for Ctrl, Alt, and function keys. Send your clipboard to the remote computer, and receive its clipboard. Choose Fit Screen or Actual Size, and a display region when you only need part of the screen.
+Save the computers you use most and open them in one tap, or type an address when a computer is not saved yet. Sign in with Tailscale to see the machines on your tailnet. Choose Touch or Trackpad mode, pinch to zoom, and use the on-screen keyboard for Ctrl, Alt, and function keys. Send your clipboard to the remote computer, and receive its clipboard. Choose Fit Screen or Actual Size, and a display region when you only need part of the screen. With a hardware keyboard, every key goes straight to the remote computer, shortcuts included. On a foldable stood up like a laptop, the remote screen sits above the crease with a keyboard bar and trackpad below.
 
 An optional Nomad account syncs saved machines across your devices and lets you share a machine with someone by email. You can also self-host that server.
 
