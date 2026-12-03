@@ -5,6 +5,10 @@ All notable changes to NomadVNC. Versions follow
 
 ## Unreleased
 
+## 1.4.2 — 2026-12-03
+
+- Updated the built-in Tailscale engine (desktop, mobile, and NomadVNC Host 1.3.3) to Tailscale v1.106.3, adding hybrid post-quantum key exchange (ML-KEM-768) for connections between Tailscale v1.106+ devices. Older peers continue to connect seamlessly.
+
 ## 1.4.1 — 2026-11-30
 
 - Android: the app no longer lists fingerprint or biometric permissions. It never used them; a storage library added them.
