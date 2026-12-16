@@ -23,8 +23,9 @@ points — never commit anything under `docs/internal/`.
   Swift/Kotlin native modules (`ios/NomadVNC/NomadNativeModule.*`,
   `android/.../com/nomadvnc/`). The native projects are committed; Android
   builds and runs on an emulator from Linux (recipe: `apps/mobile/
-  NATIVE_SETUP.md` §5a — needs JDK 17). The iOS app compiles and launches
-  in the simulator. Installing it on a physical iPhone is still open.
+  NATIVE_SETUP.md` §5a — needs JDK 17). The iOS app builds and launches
+  in the simulator (CI) and installs on a physical iPhone from the
+  maintainer's Mac (Debug device builds; free signing team).
 - `packages/domain` — shared product types (machines, peers, sessions).
 - `packages/platform-contracts` — `NomadNativePlatform` bridge contract
   (desktop) and `NomadMobilePlatform` (mobile: shared subset + viewer asset
@@ -135,9 +136,13 @@ points — never commit anything under `docs/internal/`.
 - Branding: edit `branding/logo.svg`, copy it to
   `apps/desktop/src/renderer/public/logo.svg`, then `pnpm icons` (renders
   desktop, Android, and iOS icons; commit the mobile ones).
-- User-visible behaviour or setup changes → update the public docs (and
+- User-visible behavior or setup changes → update the public docs (and
   `CHANGELOG.md` under Unreleased). Engineering state → the private
   handoff in `docs/internal/` when present.
+- The repo is public. Store submission steps, account and business details
+  (teams, D-U-N-S, who holds credentials) and review-demo details go in
+  `docs/internal/`, never in committed files. Listing copy in
+  `apps/mobile/store/` and build mechanics in `docs/releasing.md` are fine.
 
 ## 7. Safety & Hygiene
 
@@ -151,9 +156,11 @@ points — never commit anything under `docs/internal/`.
   For desktop viewer/session work also run `pnpm --filter @nomadvnc/desktop test`
   and `pnpm --filter @nomadvnc/viewer-shell test`.
 - No CI bypasses, no force-push, no committing secrets. Small focused commits;
-  match the existing `feat:/refactor:` commit style.
-- Known follow-ups (don't "fix" silently — ask or file): installing the
-  iOS app on a physical iPhone. The simulator build compiles and launches.
+  match the existing conventional style with optional scope (`feat(mobile):`,
+  `fix:`, `chore:`).
+- Known follow-ups (don't "fix" silently — ask or file): Play/App Store
+  submission is the maintainer's step; fold layout and hardware-keyboard
+  input have not been checked on a real device.
 
 ## 8. What's Deliberately Missing
 
