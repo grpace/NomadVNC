@@ -280,7 +280,7 @@ export function HomeScreen({ onConnect, onLogin, onSettings }: HomeScreenProps) 
       { peer: selectedPeer, host: host.trim(), port: Number(port) },
       // Empty: the Go engine mints a random proxy token. It guards a
       // loopback port any app on the device can reach, so it must never be
-      // guessable (this used to be Date.now()).
+      // guessable (a timestamp such as Date.now() would be).
       "",
     );
     if (!built.ok) {

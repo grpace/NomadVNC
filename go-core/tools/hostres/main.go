@@ -67,8 +67,8 @@ func resources(ver, iconPath string) (*winres.ResourceSet, error) {
 
 	// Without a manifest Windows draws the setup window with pre-XP
 	// controls and scales it as a blurry bitmap on high-DPI screens. DPI
-	// awareness is the system kind, the same the exe used to switch on at
-	// run time, so screen capture sees real pixels as before. The exe asks
+	// awareness is the system kind, so screen capture sees real pixels. The
+	// exe asks
 	// for elevation itself, when a step needs it.
 	rs.SetManifest(winres.AppManifest{
 		Identity:            winres.AssemblyIdentity{Name: "NomadVNC.Host"},

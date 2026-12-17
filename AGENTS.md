@@ -169,5 +169,5 @@ points — never commit anything under `docs/internal/`.
   Dead-code checks that work today: `npx knip` (expect false positives for
   entry points and runtime-loaded vendor files), `deadcode`/`staticcheck`
   for Go.
-- License: Apache-2.0 (root `LICENSE`, chosen 2026-09-09). Keep headers/notices
+- License: Apache-2.0 (root `LICENSE`). Keep headers/notices
   intact on redistribution.

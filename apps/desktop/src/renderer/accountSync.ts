@@ -15,7 +15,7 @@
  *   logged-out tailnet refuses with guidance. Unknown state (boot, before
  *   the first tailnet sample) proceeds — absence of evidence is not evidence.
  *   Sync/save/delete/credential-fetch are plain HTTPS account calls and
- *   work without the tailnet (Tailscale optional since 2026-09-10).
+ *   work without the tailnet (Tailscale is optional).
  */
 
 import type { Collection, SavedMachine } from "@nomadvnc/domain";
@@ -181,7 +181,7 @@ export interface TailnetGateState {
  * null (proceed). Unknown state (null, e.g. boot before the first tailnet
  * sample) proceeds: the gate blocks certainty, not uncertainty.
  *
- * Scope (2026-09-10): the gate applies ONLY to sharing management. Sync,
+ * Scope: the gate applies ONLY to sharing management. Sync,
  * save, delete, and synced-credential fetch are plain HTTPS account calls
  * and work without the tailnet — Tailscale is optional. Sharing keeps the
  * gate because it releases credentials to other people and its key-passing

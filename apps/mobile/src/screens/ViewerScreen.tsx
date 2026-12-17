@@ -856,7 +856,7 @@ export function ViewerScreen({
   }
 
   // The overlay (opaque, with a spinner) is only for "not live yet". Once
-  // connected it must disappear — it used to read "Connected" and keep
+  // connected it must disappear — a "Connected" label here would keep
   // covering the remote desktop.
   const statusLabel =
     connState.kind === "connected"
